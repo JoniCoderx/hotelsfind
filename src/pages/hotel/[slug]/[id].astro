@@ -556,7 +556,7 @@ const ld = [
       if (data.mode === 'live' && h) {
         const party = `${adultsHe(adults)}${children ? `, ${kidsHe(children)} (${children === 1 ? 'גיל' : 'גילים'} ${childAges.join(', ')})` : ''}`;
         out.innerHTML = `<div><small>מחיר מ-Agoda</small> <b>${money(h.rate, h.currency)}</b> ללילה, לחדר אחד</div>
-          <div>ל${party}. לפני מיסים ודמי שירות. המחיר הסופי מופיע ב-Agoda לפני התשלום.</div>
+          <div>${/^\d/.test(party) ? `ל-${party}` : `ל${party}`}. לפני מיסים ודמי שירות. המחיר הסופי מופיע ב-Agoda לפני התשלום.</div>
           <a class="btn btn-fire" href="${h.url}" target="_blank" rel="sponsored noopener">להזמנה ב-Agoda ←</a>`;
       } else {
         // Prices we have are for adults only: with children none is shown, and the links carry the whole party.
@@ -581,7 +581,7 @@ const ld = [
         const nights = Math.round((Date.parse(checkout) - Date.parse(checkin)) / 86_400_000);
         const where = tied.length > 1 ? `אותו מחיר ב-${tied.map((o) => `<bdi>${siteName(o.site)}</bdi>`).join(' וב-')}` : `${prices.length > 1 ? 'הכי זול ב-' : 'ב-'}<bdi>${siteName(best.site)}</bdi>`;
         out.innerHTML = `<div><small>${where}</small> <b>${money(best.price)}</b> ללילה${nights > 1 ? ` · ${money(best.price * nights)} ל-${nights} לילות` : ''}</div>
-          <div>ל${adultsHe(adults)} בחדר אחד. המחיר האחרון שנמצא, לא תמיד כולל מיסים ועמלות, וסוג החדר ותנאי הביטול יכולים להיות שונים בין האתרים. המחיר הסופי מופיע באתר לפני התשלום.</div>
+          <div>${adults === 1 ? 'למבוגר אחד' : `ל-${adults} מבוגרים`} בחדר אחד. המחיר האחרון שנמצא, לא תמיד כולל מיסים ועמלות, וסוג החדר ותנאי הביטול יכולים להיות שונים בין האתרים. המחיר הסופי מופיע באתר לפני התשלום.</div>
           <a class="btn btn-fire" href="${link(best.site)}" data-site="${best.site}" target="_blank" rel="sponsored noopener">${goText(siteName(best.site), best.site === 'agoda', best.site)} ←</a>
           ${((t) => (t ? `<p class="reach">${t}</p>` : ''))(reachText(siteName(best.site), best.site === 'agoda', best.site))}
           ${others.map((o) => `<a class="btn btn-line" href="${link(o.site)}" data-site="${o.site}" target="_blank" rel="sponsored noopener"><bdi>${siteName(o.site)}</bdi> <b>${money(o.price)}</b> <small>${reachTag(o.site === 'agoda', o.site)}</small></a>`).join('')}`;
