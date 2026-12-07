@@ -32,6 +32,9 @@ interface Props {
 
 const { title, description = site.description, jsonLd = [], noindex = false, overlay = false, image, article, canonical: canonicalTo } = Astro.props;
 const season = seasonHead();
+// A hotel photo the source took down (Agoda answers with a 1x1 GIF, TripAdvisor with an error) is swapped for a plain
+// placeholder instead of leaving an empty or broken frame. Listens on the document, so it covers photos added later.
+const deadPhotoScript = `(function(){var P="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#eef2fb"/><path d="M160 190v-60l40-28 40 28v60h-26v-34h-28v34z" fill="#c6d2ef"/></svg>');function dead(i){if(i.dataset.dead)return;i.dataset.dead="1";i.removeAttribute("srcset");i.src=P}function hotel(i){return i.tagName==="IMG"&&/agoda[.]net|tripadvisor[.]com/.test(i.currentSrc||i.src)}document.addEventListener("error",function(e){if(hotel(e.target))dead(e.target)},true);document.addEventListener("load",function(e){var i=e.target;if(hotel(i)&&i.naturalWidth<20&&i.naturalHeight<20)dead(i)},true)})();`;
 const canonical = new URL(canonicalTo ?? Astro.url.pathname, Astro.site).toString();
 // The share image promises prices only when the deployment shows them.
 // Travelpayouts Drive: the script name is the account marker in base64, so it follows PUBLIC_TP_MARKER.
@@ -105,6 +108,9 @@ const baseLd = [
     <link rel="preconnect" href="https://images.unsplash.com" />
     <script is:inline>document.documentElement.classList.add('js');</script>
     <script is:inline set:html={season.script} />
+    {/* A hotel photo the source took down (Agoda answers with a 1x1 GIF, TripAdvisor with an error) is swapped for
+        a plain placeholder instead of leaving an empty or broken frame. */}
+    <script is:inline set:html={deadPhotoScript} />
     <style is:inline set:html={season.css} />
     <!-- Travelpayouts Drive: verifies site ownership and adds Drive's link tools. Loads only with PUBLIC_TP_MARKER set
          and PUBLIC_TP_DRIVE=on. -->
