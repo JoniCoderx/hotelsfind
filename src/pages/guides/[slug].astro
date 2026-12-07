@@ -79,6 +79,11 @@ const ld = [
 ];
 // Hanukkah guides point to the holiday prices page until the holiday ends (as of the build).
 const hanukkah = g.slug.includes('hanukkah') && seasonOn('hanukkah');
+// Hotels at the guide's destination with the most guest reviews: facts only (name, stars), each linking to its page.
+const NOT_HOTEL = /\b(hostels?|apartments?|apartamentos?|villas?|flats?|studio|guest ?houses?|b&b|bnb|chalet|camping|zimmer)\b/i;
+const guideHotels = d
+  ? [...(catalog[d.slug] ?? [])].filter((h) => !NOT_HOTEL.test(h.name) && h.reviews > 0).sort((a, b) => b.reviews - a.reviews).slice(0, 8)
+  : [];
 ---
 <Base
   overlay
@@ -165,6 +170,24 @@ const hanukkah = g.slug.includes('hanukkah') && seasonOn('hanukkah');
         ))}
 
         {mapPlace && place && <HotelMap place={mapPlace} he={place.he} campaign={`guide-${g.slug}`} />}
+
+        {d && guideHotels.length >= 4 && (
+          <section class="gh" aria-labelledby="gh-h">
+            <h2 id="gh-h">מלונות ב{d.he}</h2>
+            <p>המלונות עם הכי הרבה חוות דעת. בכל דף: מיקום, מלונות קרובים ובדיקת מחיר לתאריכים שלכם.</p>
+            <ul>
+              {guideHotels.map((h) => (
+                <li>
+                  <a href={href(`/hotel/${d.slug}/${h.id}/`)}>
+                    <bdi>{h.name}</bdi>
+                    {h.stars > 0 && <span class="st" aria-label={`${Math.floor(h.stars)} כוכבים`}>{'★'.repeat(Math.floor(h.stars))}</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <a class="cta-link" href={href(`/hotels/${d.slug}/`)}>כל המלונות ב{d.he} ←</a>
+          </section>
+        )}
 
         <section class="check" id="check" data-key={`mz-check-${g.slug}`} aria-labelledby="check-h">
           <div class="check-head">
@@ -358,6 +381,53 @@ const hanukkah = g.slug.includes('hanukkah') && seasonOn('hanukkah');
       grid-template-columns: 1fr;
     }
 
+  }
+  .gh {
+    margin: 40px 0;
+  }
+  .gh h2 {
+    font-size: 1.45rem;
+    margin: 0 0 6px;
+  }
+  .gh p {
+    margin: 0 0 14px;
+    color: var(--muted);
+  }
+  .gh ul {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 10px;
+  }
+  .gh li a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fff;
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .gh li a:hover {
+    border-color: var(--brand);
+  }
+  .gh bdi {
+    direction: ltr;
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .gh .st {
+    flex: none;
+    color: #f0a400;
+    font-size: 0.85rem;
   }
 </style>
 
