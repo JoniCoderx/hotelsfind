@@ -9,6 +9,7 @@ import '../styles/global.css';
 import '../styles/hotels.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import GiveawayPop from '../components/GiveawayPop.astro';
 import { site } from '../data/site';
 import { seasonHead } from '../lib/seasons';
 import { href } from '../lib/url';
@@ -147,6 +148,7 @@ const baseLd = [
       <slot />
     </main>
     <Footer />
+    <GiveawayPop />
     <script>
       import { trackOutbound } from '../lib/outbound';
       import { allowedTarget, handoffUrl } from '../lib/handoff';

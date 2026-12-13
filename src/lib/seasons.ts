@@ -8,6 +8,8 @@ export const SEASON_END = {
   hanukkah: '2026-12-13',
   /** New Year's Eve 2026: promoted until the night itself. */
   newYear: '2027-01-01',
+  /** Instagram giveaway (2 nights in Budapest): the site invites visitors until this day. */
+  giveaway: '2027-01-01',
 } as const;
 
 /** Every cutoff day in use, for the inline script and its CSS. */

@@ -1,0 +1,157 @@
+---
+// Invitation to the Instagram giveaway: a small card from the bottom of the screen, not a pop-up over the page (Google
+// counts full-screen interstitials on phones against a page). Shown once per visitor, after 12 seconds or 40% of the
+// page, not to visitors who came from Instagram, and not after the giveaway ends (seasons.ts hides it in the browser).
+import { site } from '../data/site';
+import { SEASON_END, seasonOn } from '../lib/seasons';
+
+const on = seasonOn('giveaway');
+const ig = `${site.instagram}?utm_source=site&utm_medium=popup&utm_campaign=giveaway-budapest`;
+---
+{on && (
+  <aside class="gw" id="gw" role="dialog" aria-labelledby="gw-t" aria-describedby="gw-d" data-until={SEASON_END.giveaway} hidden>
+    <button type="button" class="gw-x" id="gw-x" aria-label="סגירה">×</button>
+    <span class="gw-tag">הגרלה 🎁</span>
+    <p class="gw-t" id="gw-t">2 לילות זוגיים בבודפשט <span>במתנה</span></p>
+    <p class="gw-d" id="gw-d">עקבו אחרינו באינסטגרם וכתבו בפוסט ההגרלה עם מי הייתם טסים.</p>
+    <a class="gw-go" id="gw-go" href={ig} target="_blank" rel="noopener">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg>
+      להשתתפות באינסטגרם
+    </a>
+    <p class="gw-fine">לינה בלבד · בכפוף לתקנון ההגרלה</p>
+  </aside>
+)}
+
+<style>
+  .gw {
+    position: fixed;
+    z-index: 60;
+    inset-inline-end: 16px;
+    bottom: 16px;
+    width: min(360px, calc(100vw - 32px));
+    padding: 20px 20px 16px;
+    border-radius: 22px;
+    background: linear-gradient(160deg, #1d4fe0 0%, #0b2c95 100%);
+    color: #fff;
+    box-shadow: 0 24px 60px rgba(6, 20, 80, 0.45);
+    transform: translateY(24px);
+    opacity: 0;
+    transition: transform 0.35s ease, opacity 0.35s ease;
+  }
+  .gw.in {
+    transform: none;
+    opacity: 1;
+  }
+  .gw-x {
+    position: absolute;
+    top: 8px;
+    inset-inline-end: 8px;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .gw-tag {
+    display: inline-block;
+    background: #ffc93d;
+    color: #0b1f5c;
+    font-weight: 800;
+    font-size: 14px;
+    padding: 4px 12px;
+    border-radius: 999px;
+  }
+  .gw-t {
+    margin: 10px 0 4px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.3rem;
+    line-height: 1.2;
+  }
+  .gw-t span {
+    color: #5ff0d8;
+  }
+  .gw-d {
+    margin: 0 0 14px;
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.9);
+  }
+  .gw-go {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    border-radius: 999px;
+    background: #fff;
+    color: #0b2c95;
+    font-weight: 800;
+    text-decoration: none;
+  }
+  .gw-fine {
+    margin: 8px 0 0;
+    font-size: 0.75rem;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.7);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gw {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const box = document.getElementById('gw');
+  if (box) {
+    const KEY = 'mz-gw-budapest';
+    const seen = () => {
+      try {
+        return localStorage.getItem(KEY) === '1';
+      } catch {
+        return false;
+      }
+    };
+    const remember = () => {
+      try {
+        localStorage.setItem(KEY, '1');
+      } catch {}
+    };
+    const fromInstagram = /instagram/i.test(document.referrer) || /utm_source=(instagram|ig)/i.test(location.search);
+    // Not over the price comparison while it loads, and not to whoever already came from Instagram.
+    const busy = /^\/(search|compare)\//.test(location.pathname);
+    if (!seen() && !fromInstagram && !busy) {
+      let shown = false;
+      const show = () => {
+        if (shown) return;
+        shown = true;
+        window.removeEventListener('scroll', onScroll);
+        box.hidden = false;
+        requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('in')));
+      };
+      const onScroll = () => {
+        const max = document.documentElement.scrollHeight - innerHeight;
+        if (max > 0 && scrollY / max > 0.4) show();
+      };
+      const close = () => {
+        remember();
+        box.classList.remove('in');
+        setTimeout(() => (box.hidden = true), 350);
+      };
+      setTimeout(show, 12_000);
+      window.addEventListener('scroll', onScroll, { passive: true });
+      document.getElementById('gw-x')!.addEventListener('click', close);
+      document.getElementById('gw-go')!.addEventListener('click', () => {
+        remember();
+        setTimeout(() => (box.hidden = true), 300);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !box.hidden) close();
+      });
+    }
+  }
+</script>
