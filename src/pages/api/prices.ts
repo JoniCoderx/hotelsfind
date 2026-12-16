@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { parseGuests, type Guests } from '../../lib/guests';
-import { HOTEL_KEY, hotelOffers, usdToIls } from '../../lib/xotelo';
+import { HOTEL_KEY, cachedOffers, usdToIls } from '../../lib/xotelo';
 
 export const prerender = false;
 
@@ -36,7 +36,7 @@ export const GET: APIRoute = async ({ url }) => {
         keys.map(async (key) => {
           let offers: unknown[] = [];
           try {
-            offers = await hotelOffers(key, { checkin, checkout, adults: guests.adults, rooms: guests.rooms }, rate);
+            offers = await cachedOffers(key, { checkin, checkout, adults: guests.adults, rooms: guests.rooms }, rate);
           } catch (e) {
             console.error('prices', key, (e as Error).message);
           }
@@ -47,6 +47,7 @@ export const GET: APIRoute = async ({ url }) => {
     },
   });
   return new Response(body, {
-    headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' },
+    // The same request from many visitors (the home page's weekend deals) is answered by Vercel's cache for 5 minutes.
+    headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=300', 'X-Accel-Buffering': 'no' },
   });
 };

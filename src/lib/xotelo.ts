@@ -175,6 +175,33 @@ export async function hotelOffers(key: string, s: { checkin: string; checkout: s
   return offers;
 }
 
+// ---------- shared rates cache ----------
+// Visitors ask for the same hotels and dates over and over (the home page's weekend deals above all), and TripAdvisor
+// answers bursts with 429. Within one server instance, a hotel's rates for a stay are kept for 15 minutes (2 when
+// empty, to retry soon without hammering), and visitors asking at the same moment share one request.
+type Stay = { checkin: string; checkout: string; adults: number; rooms: number };
+const RATES_TTL = 15 * 60_000;
+const EMPTY_TTL = 2 * 60_000;
+const RATES_MAX = 5_000;
+const rates = new Map<string, { at: number; ttl: number; offers: Promise<Offer[]> }>();
+
+export async function cachedOffers(key: string, s: Stay, usdToIls: number, now = Date.now()): Promise<Offer[]> {
+  const id = `${key}|${s.checkin}|${s.checkout}|${s.adults}|${s.rooms}`;
+  const hit = rates.get(id);
+  if (hit && now - hit.at < hit.ttl) return hit.offers;
+  if (rates.size >= RATES_MAX) for (const [k, v] of rates) if (now - v.at >= v.ttl || rates.size >= RATES_MAX) rates.delete(k);
+  const entry = { at: now, ttl: RATES_TTL, offers: hotelOffers(key, s, usdToIls) };
+  rates.set(id, entry);
+  try {
+    const offers = await entry.offers;
+    if (!offers.length) entry.ttl = EMPTY_TTL;
+    return offers;
+  } catch (e) {
+    rates.delete(id);
+    throw e;
+  }
+}
+
 // ---------- US dollars to shekels ----------
 let fx: { rate: number; at: number } | undefined;
 const FX_FALLBACK = 3.7;
